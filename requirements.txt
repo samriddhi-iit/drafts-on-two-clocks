@@ -1,0 +1,4 @@
+# Extra pip packages for this repo (none yet).
+# Kit pins:
+#   transformers==5.15.1   (benchmark/requirements.txt)
+#   torch==2.12.0+cu126    (Colab T4 via python benchmark/setup_t4.py)
