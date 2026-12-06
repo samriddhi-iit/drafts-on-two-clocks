@@ -31,4 +31,14 @@ nvidia-smi
 - `submission.py` — judge adapter (engine comes in a later stage)
 - `benchmark/` — kit scripts; do not change unless needed
 
+## Toy prefill / decode (Stage 2)
+
+Needs torch and a download of the CPU 0.5B or CUDA 1.5B weights:
+
+```bash
+python scripts/toy_prefill_decode.py
+```
+
+Compares `model.generate(do_sample=False)`, one-shot prefill, and 128-token chunked prefill.
+
 Practice replay command will be added in Stage 4.
