@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Callable, Literal, Protocol, TypedDict
 
+from src.engine import Engine as _Engine
+
 if TYPE_CHECKING:
     from transformers import Qwen2ForCausalLM
 
@@ -24,6 +26,7 @@ class Context(Protocol):
     max_active: int
 
 
-def make_engine(context: Context, variant: Literal["optimized", "ablation"]) -> Engine:
-    """Use context.target, context.device, context.eos_id and context.max_active."""
-    raise NotImplementedError("Implement the optimized and ablation variants.")
+def make_engine(context: Context, variant: Literal["optimized", "ablation", "baseline"]) -> Engine:
+    if variant not in ("baseline", "optimized", "ablation"):
+        raise ValueError(f"unknown variant {variant}")
+    return _Engine(context, variant)
