@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections import deque
 from dataclasses import dataclass
 from typing import Any
-
+from collections import Counter
 from src.config import PREFILL_CHUNK
 from src.forward import ids_on_device, new_cache, run_forward
 from src.greedy import greedy_token_id
@@ -49,6 +49,9 @@ class Engine:
         self.variant = variant
         self.queue: deque = deque()
         self.active: list[Req] = []
+        self.chunk_counts = Counter()   # prompt piece size -> how many times used
+        self.decode_forwards = 0
+        self.prefill_forwards = 0
 
     def has_work(self) -> bool:
         return bool(self.queue or self.active)
@@ -62,15 +65,18 @@ class Engine:
                 Req(str(a["request_id"]), list(a["prompt_ids"]),
                     int(a["output_tokens"]), new_cache(self.model))
             )
+           
 
         decoding = [r for r in self.active if r.decoding]
 
         # 1) one decode forward per request already decoding, in admission order
         for r in decoding:
+            
             logits, r.cache = run_forward(
                 self.model, ids_on_device([r.last], self.device), r.cache)
             r.last = greedy_token_id(logits[0, -1])
             r.committed += 1
+            self.decode_forwards += 1
             emit(r.rid, r.last)
 
         # 2) one prefill chunk for the oldest request still reading its prompt
@@ -82,6 +88,8 @@ class Engine:
             logits, r.cache = run_forward(
                 self.model, ids_on_device(piece, self.device), r.cache)
             r.pos += len(piece)
+            self.chunk_counts[len(piece)] += 1
+            self.prefill_forwards += 1
             if r.pos >= len(r.prompt):  # final chunk: first token
                 r.last = greedy_token_id(logits[0, -1])
                 r.committed = 1
@@ -90,3 +98,6 @@ class Engine:
 
         # 3) drop finished requests (this also frees their cache)
         self.active = [r for r in self.active if r.committed < r.n_out]
+
+print("chunk sizes used:", dict(eng.chunk_counts))
+print("prefill forwards:", eng.prefill_forwards, "decode forwards:", eng.decode_forwards)
