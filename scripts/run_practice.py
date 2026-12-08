@@ -21,31 +21,14 @@ from src.forward import greedy_continuation
 from src.model_utils import load_target, load_tokenizer
 from submission import make_engine
 
-
-# ---------- inputs ----------
-def build_ids(tok, w, topic: int, n: int) -> list[int]:
-    recs = w["records"]
-    text = w["common"] + " ".join(recs[topic:] + recs[:topic])
-    ids = tok(text, add_special_tokens=False).input_ids
-    return (ids * (n // len(ids) + 1))[:n]
-
-
 def load_inputs(tok):
-    w = json.loads((ROOT / "public-workloads.json").read_text())
-    steady = {r["request_id"] for r in w["pressure"] if r.get("steady")}
     pre = ROOT / "public-inputs.json"
-    if pre.exists():
-        d = json.loads(pre.read_text())
-        print("using public-inputs.json")
-        return d["burst"], d["pressure"], steady
-    print("public-inputs.json not found: building token ids myself")
-    conv = lambda rows: [
-        {"request_id": r["request_id"], "arrival_ms": r["arrival_ms"],
-         "prompt_ids": build_ids(tok, w, r["topic"], r["prompt_tokens"]),
-         "output_tokens": r["output_tokens"]}
-        for r in rows
-    ]
-    return conv(w["burst"]), conv(w["pressure"]), steady
+    if not pre.exists():
+        raise SystemExit("Run first: python benchmark/prepare_inputs.py --out public-inputs.json")
+    d = json.loads(pre.read_text())
+    steady = {r["request_id"] for r in d["pressure"] if r.get("steady")}
+    strip = lambda rows: [{k: v for k, v in r.items() if k != "steady"} for r in rows]
+    return strip(d["burst"]), strip(d["pressure"]), steady
 
 
 # ---------- replay ----------
