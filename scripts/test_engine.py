@@ -45,3 +45,6 @@ for r in reqs:
     ok += same
     print(r["request_id"], len(r["prompt_ids"]), "OK" if same else f"MISMATCH {got[r['request_id']]} vs {want}")
 print(f"{ok}/{len(reqs)} requests exact")
+
+print("chunk sizes used:", dict(eng.chunk_counts))
+print("prefill forwards:", eng.prefill_forwards, "decode forwards:", eng.decode_forwards)
