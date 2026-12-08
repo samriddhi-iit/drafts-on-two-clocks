@@ -7,12 +7,24 @@ from typing import Any
 from src.config import PREFILL_CHUNK
 from src.forward import ids_on_device, new_cache, run_forward
 from src.greedy import greedy_token_id
+# Tunable numbers. These are guesses (hypotheses): the T4 measurements decide.
+IDLE_CHUNK = 512      
+BUSY_CHUNK = 64       
+CROWDED_CHUNK = 32    
+CROWDED_AT = 3
 
 
 def choose_chunk_size(variant: str, n_decoding: int, remaining: int) -> int:
-    """THE scheduling decision. Replace this later with your own idea."""
-    return min(PREFILL_CHUNK, remaining)
-
+    """THE scheduling decision: how many prompt tokens to read this step."""
+    if variant != "optimized":          # baseline and ablation: fixed 128
+        return min(PREFILL_CHUNK, remaining)
+    if n_decoding == 0:
+        size = IDLE_CHUNK
+    elif n_decoding < CROWDED_AT:
+        size = BUSY_CHUNK
+    else:
+        size = CROWDED_CHUNK
+    return min(size, remaining)
 
 @dataclass
 class Req:
