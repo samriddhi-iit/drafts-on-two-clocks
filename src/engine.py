@@ -98,6 +98,3 @@ class Engine:
 
         # 3) drop finished requests (this also frees their cache)
         self.active = [r for r in self.active if r.committed < r.n_out]
-
-print("chunk sizes used:", dict(eng.chunk_counts))
-print("prefill forwards:", eng.prefill_forwards, "decode forwards:", eng.decode_forwards)
