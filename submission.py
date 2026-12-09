@@ -2,10 +2,15 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Callable, Literal, Protocol, TypedDict
 
+from src.batched import BatchedEngine
 from src.engine import Engine as _Engine
 
 if TYPE_CHECKING:
     from transformers import Qwen2ForCausalLM
+
+# To make a batched variant the judged "optimized" one, set e.g. OPTIMIZED_AS = "batched150".
+# None keeps the current time-budget rule (the one measured so far as budget250).
+OPTIMIZED_AS = None
 
 
 class Request(TypedDict):
@@ -26,7 +31,11 @@ class Context(Protocol):
     max_active: int
 
 
-def make_engine(context: Context, variant: Literal["optimized", "ablation", "baseline"]) -> Engine:
+def make_engine(context: Context, variant: Literal["optimized", "ablation"]) -> Engine:
+    if variant == "optimized" and OPTIMIZED_AS:
+        variant = OPTIMIZED_AS
+    if variant.startswith("batch"):                       # batchfix, batched, batched150, ...
+        return BatchedEngine(context, variant)
     if variant not in ("baseline", "optimized", "ablation") and not variant.startswith(("fixed", "budget")):
         raise ValueError(f"unknown variant {variant}")
     return _Engine(context, variant)
