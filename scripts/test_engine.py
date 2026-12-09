@@ -48,3 +48,4 @@ print(f"{ok}/{len(reqs)} requests exact")
 
 print("chunk sizes used:", dict(eng.chunk_counts))
 print("prefill forwards:", eng.prefill_forwards, "decode forwards:", eng.decode_forwards)
+print("est decode ms:", round(eng.est_decode_ms, 1), "prefill ms/token:", round(eng.est_prefill_ms_per_tok, 3))
