@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT))
 import torch
 import transformers
 
-from src.config import config_for_device
+from src.config import PREFILL_CHUNK, config_for_device
 from src.forward import greedy_continuation
 from src.model_utils import load_target, load_tokenizer
 from submission import make_engine
@@ -160,7 +160,7 @@ def main():
         reqs, st = sets[wname]
         print(f"[{wname}] computing oracle...")
         oracle = {r["request_id"]: greedy_continuation(
-            model, r["prompt_ids"], r["output_tokens"], device, None) for r in reqs}
+            model, r["prompt_ids"], r["output_tokens"], device, PREFILL_CHUNK) for r in reqs}
         result["workloads"][wname] = {}
         for variant in args.variants:
             trials = []
