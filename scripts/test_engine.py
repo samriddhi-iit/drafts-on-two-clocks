@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import torch
-from src.config import config_for_device
+from src.config import PREFILL_CHUNK, config_for_device
 from src.forward import greedy_continuation
 from src.model_utils import load_target, load_tokenizer
 from submission import make_engine
@@ -40,7 +40,7 @@ while eng.has_work():
 
 ok = 0
 for r in reqs:
-    want = greedy_continuation(model, r["prompt_ids"], r["output_tokens"], device, None)
+    want = greedy_continuation(model, r["prompt_ids"], r["output_tokens"], device, PREFILL_CHUNK)
     same = got[r["request_id"]] == want
     ok += same
     print(r["request_id"], len(r["prompt_ids"]), "OK" if same else f"MISMATCH {got[r['request_id']]} vs {want}")
