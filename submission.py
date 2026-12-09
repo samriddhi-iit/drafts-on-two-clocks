@@ -27,6 +27,6 @@ class Context(Protocol):
 
 
 def make_engine(context: Context, variant: Literal["optimized", "ablation", "baseline"]) -> Engine:
-    if variant not in ("baseline", "optimized", "ablation"):
+    if variant not in ("baseline", "optimized", "ablation") and not variant.startswith(("fixed", "budget")):
         raise ValueError(f"unknown variant {variant}")
     return _Engine(context, variant)
