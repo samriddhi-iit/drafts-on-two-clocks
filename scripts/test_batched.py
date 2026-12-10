@@ -83,12 +83,13 @@ def run(variant, margin):
     total = e.batched_tokens + e.fallback_tokens
     rate = (100.0 * e.fallback_tokens / total) if total else 0.0
     print(f"{variant:9s} margin={margin:<5} exact {len(reqs) - len(bad)}/{len(reqs)} "
-          f"| batched tokens {e.batched_tokens}, fallback {e.fallback_tokens} ({rate:.0f}%), alone {e.single_tokens} "
+          f"| skipped heads {e.skipped_heads} | batched tokens {e.batched_tokens}, fallback {e.fallback_tokens} ({rate:.0f}%), alone {e.single_tokens} "
           f"| batch sizes {dict(sorted(e.batch_sizes.items()))} | min margin {e.min_margin:.3f}")
     if bad:
         print("   first mismatch (request, token index):", bad[:6])
 
 
+variants = sys.argv[1:] or ["batchfix", "batched"]      # e.g. python scripts/test_batched.py batchfix sarathi sarathidyn
 for margin in (0.25, 0.0):      # guard on, then guard off (shows whether the guard is needed)
-    for variant in ("batchfix", "batched"):
+    for variant in variants:
         run(variant, margin)

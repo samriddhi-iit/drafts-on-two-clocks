@@ -34,7 +34,7 @@ class Context(Protocol):
 def make_engine(context: Context, variant: Literal["optimized", "ablation"]) -> Engine:
     if variant == "optimized" and OPTIMIZED_AS:
         variant = OPTIMIZED_AS
-    if variant.startswith("batch"):                       # batchfix, batched, batched150, ...
+    if variant.startswith(("batch", "sarathi", "fast")):    # batchfix, batched150, sarathi, fast, ...
         return BatchedEngine(context, variant)
     if variant not in ("baseline", "optimized", "ablation") and not variant.startswith(("fixed", "budget")):
         raise ValueError(f"unknown variant {variant}")

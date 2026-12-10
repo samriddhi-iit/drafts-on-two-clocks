@@ -2,8 +2,16 @@
 
 Variants (all keep the existing engine untouched):
   "batchfix"   batched decode + fixed 128-token prefill chunks   (isolates batching)
+  "batchfix64" same with fixed 64-token chunks (any number works)
   "batched"    batched decode + time-budget chunk rule (BATCH_TARGET_MS)
   "batched150" same, with a 150 ms step budget (any number works)
+  "fast"       my best version: batchfix + skip the output layer on non-final prefill
+               chunks (their logits are never used, and the KV cache does not depend on
+               them, so outputs cannot change). "fast64" = same with 64-token chunks.
+  "sarathi"    batched decode + Sarathi-Serve style TOKEN budget (128): each step's
+               prefill chunk = budget - number of decoding requests
+  "sarathi256" same with a 256-token budget; "sarathidyn" uses the paper's
+               large-to-small chunk schedule (256,192,128,64 as a prompt progresses)
 
 Exactness guard: a batched forward does the same math in a different order, and
 in FP16 that can flip a near-tie. So after the batched forward we look at the
@@ -30,22 +38,58 @@ MARGIN = 0.25             # logit gap (in logit units) at or below which we reco
 
 def prefill_variant(variant: str) -> str:
     """Map a batched variant name to the chunk rule choose_chunk_size understands."""
-    if variant == "batchfix":
+    if variant.startswith("sarathi"):                    # chunk rule handled by sarathi_chunk()
         return "fixed128"
+    if variant.startswith("fast"):                       # "fast" = 128, "fast64" = 64
+        return "fixed" + (variant[len("fast"):] or "128")
+    if variant.startswith("batchfix"):                   # "batchfix" = 128, "batchfix64" = 64
+        return "fixed" + (variant[len("batchfix"):] or "128")
     if variant == "batched":
         return f"budget{int(BATCH_TARGET_MS)}"
     return "budget" + variant[len("batched"):]          # "batched150" -> "budget150"
+
+
+# ---- Sarathi-Serve style rule (token budget; see Agrawal et al., OSDI 2024) ----
+SARATHI_BUDGET = 128                       # tokens per iteration: decodes cost 1 each, the rest goes to prefill
+MIN_CHUNK = 32                             # never starve prefill
+MIN_TAIL = 32                              # never leave a tiny last piece
+DYN_SCHEDULE = (256, 192, 128, 64)         # large -> small as a prompt progresses (like the paper's dynamic mode)
+DYN_TOKENS_PER_STAGE = 192                 # ceil(768 / 4 stages)
+
+
+def parse_sarathi(variant: str):
+    """'sarathi' -> (128, False); 'sarathi256' -> (256, False); 'sarathidyn' -> (None, True)."""
+    rest = variant[len("sarathi"):]
+    if rest == "dyn":
+        return None, True
+    return (int(rest) if rest else SARATHI_BUDGET), False
+
+
+def sarathi_chunk(budget, dynamic: bool, pos: int, n_decoding: int, remaining: int) -> int:
+    """Prefill chunk = token budget minus the decodes in this iteration, in multiples of 32."""
+    if dynamic:
+        budget = DYN_SCHEDULE[min(pos // DYN_TOKENS_PER_STAGE, len(DYN_SCHEDULE) - 1)]
+    size = max(MIN_CHUNK, ((budget - n_decoding) // 32) * 32)
+    size = min(size, remaining)
+    if 0 < remaining - size < MIN_TAIL:
+        size = remaining
+    return size
 
 
 class BatchedEngine(Engine):
     def __init__(self, context, variant: str):
         super().__init__(context, prefill_variant(variant))
         self.name = variant
+        self.skip_head = variant.startswith("fast")       # skip lm_head on non-final prefill chunks
+        self.sarathi = variant.startswith("sarathi")
+        if self.sarathi:
+            self.sarathi_budget, self.sarathi_dynamic = parse_sarathi(variant)
         self.batch_sizes = Counter()      # batch size -> number of batched forwards
         self.batched_tokens = 0           # tokens kept from the batched forward
         self.fallback_tokens = 0          # tokens recomputed alone (small margin)
         self.single_tokens = 0            # batch of one: just the baseline path
         self.min_margin = float("inf")
+        self.skipped_heads = 0            # prefill chunks that skipped the output layer
 
     # ---- batched forward -------------------------------------------------
     def _batched_logits(self, decoding):
@@ -136,12 +180,25 @@ class BatchedEngine(Engine):
             if r.decoding:
                 continue
             # the decode phase is now one lump, so it counts as "1 decoding unit"
-            size = choose_chunk_size(self.variant, 1 if decoding else 0,
-                                     len(r.prompt) - r.pos,
-                                     self.est_decode_ms, self.est_prefill_ms_per_tok)
+            if self.sarathi:
+                size = sarathi_chunk(self.sarathi_budget, self.sarathi_dynamic, r.pos,
+                                     len(decoding), len(r.prompt) - r.pos)
+            else:
+                size = choose_chunk_size(self.variant, 1 if decoding else 0,
+                                         len(r.prompt) - r.pos,
+                                         self.est_decode_ms, self.est_prefill_ms_per_tok)
             piece = r.prompt[r.pos: r.pos + size]
             t0 = time.perf_counter()
-            logits, r.cache = run_forward(self.model, ids_on_device(piece, self.device), r.cache)
+            if self.skip_head and r.pos + len(piece) < len(r.prompt):
+                # non-final chunk: nobody reads its logits, so skip the output layer
+                # (logits_to_keep=1 slices AFTER the decoder layers; the KV cache is unaffected)
+                with torch.no_grad():
+                    self.model(input_ids=ids_on_device(piece, self.device),
+                               past_key_values=r.cache, use_cache=True, logits_to_keep=1)
+                logits = None
+                self.skipped_heads += 1
+            else:
+                logits, r.cache = run_forward(self.model, ids_on_device(piece, self.device), r.cache)
             if self.adaptive:
                 self._sync()
                 per_tok = (time.perf_counter() - t0) * 1000.0 / len(piece)
