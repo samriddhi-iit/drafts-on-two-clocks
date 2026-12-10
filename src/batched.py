@@ -5,6 +5,7 @@ Variants (all keep the existing engine untouched):
   "batchfix64" same with fixed 64-token chunks (any number works)
   "batched"    batched decode + time-budget chunk rule (BATCH_TARGET_MS)
   "batched150" same, with a 150 ms step budget (any number works)
+  "fastnobatch" the ablation of "fast": identical, but every decode runs alone (batching OFF)
   "fast"       my best version: batchfix + skip the output layer on non-final prefill
                chunks (their logits are never used, and the KV cache does not depend on
                them, so outputs cannot change). "fast64" = same with 64-token chunks.
@@ -41,7 +42,8 @@ def prefill_variant(variant: str) -> str:
     if variant.startswith("sarathi"):                    # chunk rule handled by sarathi_chunk()
         return "fixed128"
     if variant.startswith("fast"):                       # "fast" = 128, "fast64" = 64
-        return "fixed" + (variant[len("fast"):] or "128")
+        rest = variant[len("fast"):].replace("nobatch", "")
+        return "fixed" + (rest or "128")
     if variant.startswith("batchfix"):                   # "batchfix" = 128, "batchfix64" = 64
         return "fixed" + (variant[len("batchfix"):] or "128")
     if variant == "batched":
@@ -80,6 +82,7 @@ class BatchedEngine(Engine):
     def __init__(self, context, variant: str):
         super().__init__(context, prefill_variant(variant))
         self.name = variant
+        self.no_batch = variant.endswith("nobatch")       # ablation: same engine, decode batching OFF
         self.skip_head = variant.startswith("fast")       # skip lm_head on non-final prefill chunks
         self.sarathi = variant.startswith("sarathi")
         if self.sarathi:
@@ -123,12 +126,14 @@ class BatchedEngine(Engine):
 
     def _decode_all(self, decoding):
         """Return one token per request, in the same order as `decoding`."""
-        if len(decoding) == 1:                                   # nothing to batch
-            r = decoding[0]
-            logits, r.cache = run_forward(self.model, ids_on_device([r.last], self.device), r.cache)
-            self.single_tokens += 1
-            self.decode_forwards += 1
-            return [greedy_token_id(logits[0, -1])]
+        if len(decoding) == 1 or self.no_batch:                  # nothing to batch (or batching disabled)
+            tokens = []
+            for r in decoding:
+                logits, r.cache = run_forward(self.model, ids_on_device([r.last], self.device), r.cache)
+                tokens.append(greedy_token_id(logits[0, -1]))
+                self.single_tokens += 1
+                self.decode_forwards += 1
+            return tokens
 
         logits, bcache = self._batched_logits(decoding)
         self.batch_sizes[len(decoding)] += 1

@@ -1,4 +1,4 @@
-"""Practice driver: replays Burst and Pressure, writes results/practice.json."""
+"""Practice driver: replays Burst and Pressure, writes results/practice.json (+ engine counters)."""
 from __future__ import annotations
 
 import argparse
@@ -21,7 +21,11 @@ from src.forward import greedy_continuation
 from src.model_utils import load_target, load_tokenizer
 from submission import make_engine
 
-def load_inputs(tok):
+COUNTERS: list[dict] = []   # engine counters, saved next to the results file
+
+
+# ---------- inputs ----------
+def load_inputs():
     pre = ROOT / "public-inputs.json"
     if not pre.exists():
         raise SystemExit("Run first: python benchmark/prepare_inputs.py --out public-inputs.json")
@@ -41,6 +45,21 @@ def warmup(ctx, variant):
     eng.step(reqs, lambda rid, t: None)
     while eng.has_work():
         eng.step([], lambda rid, t: None)
+
+
+def snapshot_counters(eng, variant):
+    d = lambda c: {str(k): v for k, v in sorted(getattr(eng, c, {}).items())}
+    return {
+        "variant": variant,
+        "chunk_counts": d("chunk_counts"),
+        "batch_sizes": d("batch_sizes"),
+        "decode_forwards": getattr(eng, "decode_forwards", None),
+        "prefill_forwards": getattr(eng, "prefill_forwards", None),
+        "batched_tokens": getattr(eng, "batched_tokens", None),
+        "fallback_tokens": getattr(eng, "fallback_tokens", None),
+        "single_tokens": getattr(eng, "single_tokens", None),
+        "skipped_heads": getattr(eng, "skipped_heads", None),
+    }
 
 
 def replay(ctx, variant, reqs, steady):
@@ -102,6 +121,7 @@ def replay(ctx, variant, reqs, steady):
         eng.step(due, emit)
 
     peak = torch.cuda.max_memory_allocated() / 2**20 if ctx.device == "cuda" else 0.0
+    COUNTERS.append(snapshot_counters(eng, variant))
     return {
         "peak_allocated_mib": peak,
         "token_ids": tokens,
@@ -144,7 +164,7 @@ def main():
     tok = load_tokenizer(cfg)
     model = load_target(cfg, device)
     ctx = SimpleNamespace(target=model, device=device, eos_id=tok.eos_token_id, max_active=8)
-    burst, pressure, steady = load_inputs(tok)
+    burst, pressure, steady = load_inputs()
 
     result = {
         "environment": {
@@ -166,6 +186,7 @@ def main():
             trials = []
             for k in range(args.trials):
                 trials.append(replay(ctx, variant, reqs, st))
+                COUNTERS[-1].update(workload=wname, trial=k + 1)
                 m = metrics(trials[-1], st, oracle)
                 print(f"[{wname}] {variant} trial {k + 1}:",
                       {a: round(b, 2) for a, b in m.items()})
@@ -174,7 +195,10 @@ def main():
     out = ROOT / args.out
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result))
+    cpath = out.with_suffix(".counters.json")
+    cpath.write_text(json.dumps(COUNTERS, indent=1))
     print("wrote", out)
+    print("wrote", cpath)
 
 
 if __name__ == "__main__":

@@ -8,9 +8,9 @@ from src.engine import Engine as _Engine
 if TYPE_CHECKING:
     from transformers import Qwen2ForCausalLM
 
-# To make a batched variant the judged "optimized" one, set e.g. OPTIMIZED_AS = "batched150".
-# None keeps the current time-budget rule (the one measured so far as budget250).
-OPTIMIZED_AS = None
+# Which engine the judge's names map to. (Set to None to use the older single-request engine.)
+OPTIMIZED_AS = "fast"            # batched decode + exactness guard + skip output layer on non-final chunks
+ABLATION_AS = "fastnobatch"      # the SAME engine with decode batching switched off (one mechanism changed)
 
 
 class Request(TypedDict):
@@ -34,6 +34,8 @@ class Context(Protocol):
 def make_engine(context: Context, variant: Literal["optimized", "ablation"]) -> Engine:
     if variant == "optimized" and OPTIMIZED_AS:
         variant = OPTIMIZED_AS
+    elif variant == "ablation" and ABLATION_AS:
+        variant = ABLATION_AS
     if variant.startswith(("batch", "sarathi", "fast")):    # batchfix, batched150, sarathi, fast, ...
         return BatchedEngine(context, variant)
     if variant not in ("baseline", "optimized", "ablation") and not variant.startswith(("fixed", "budget")):
