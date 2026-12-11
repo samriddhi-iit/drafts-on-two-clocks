@@ -1,0 +1,17 @@
+device cuda | model Qwen/Qwen2.5-1.5B torch.float16 | torch 2.12.0+cu126
+requests: 24
+
+samples: 1110
+drift vs EXACT logits (cache pollution included): median 0.0200  p99 0.0391  max 0.0508
+wrong tokens if the batch is trusted blindly: 0/1110
+
+guard margin M | fallback rate | wrong tokens left (batched rows above M + alone rows at/below M)
+   0.0         |   0.4%        | 0
+   0.05        |   1.7%        | 0
+   0.1         |   2.7%        | 0
+   0.25        |   4.8%        | 0
+   0.5         |   8.6%        | 0
+   1.0         |  13.8%        | 0
+
+A row 'falling back' is recomputed alone, but on a cache that may hold earlier batched entries,
+so wrong tokens can remain even at large M. Zero everywhere is what you want to see.

@@ -1,0 +1,317 @@
+[
+ {
+  "variant": "baseline",
+  "chunk_counts": {
+   "128": 30
+  },
+  "batch_sizes": {},
+  "decode_forwards": 276,
+  "prefill_forwards": 30,
+  "batched_tokens": null,
+  "fallback_tokens": null,
+  "single_tokens": null,
+  "skipped_heads": null,
+  "workload": "burst",
+  "trial": 1
+ },
+ {
+  "variant": "baseline",
+  "chunk_counts": {
+   "128": 30
+  },
+  "batch_sizes": {},
+  "decode_forwards": 276,
+  "prefill_forwards": 30,
+  "batched_tokens": null,
+  "fallback_tokens": null,
+  "single_tokens": null,
+  "skipped_heads": null,
+  "workload": "burst",
+  "trial": 2
+ },
+ {
+  "variant": "baseline",
+  "chunk_counts": {
+   "128": 30
+  },
+  "batch_sizes": {},
+  "decode_forwards": 276,
+  "prefill_forwards": 30,
+  "batched_tokens": null,
+  "fallback_tokens": null,
+  "single_tokens": null,
+  "skipped_heads": null,
+  "workload": "burst",
+  "trial": 3
+ },
+ {
+  "variant": "optimized",
+  "chunk_counts": {
+   "128": 30
+  },
+  "batch_sizes": {
+   "2": 10,
+   "3": 7,
+   "4": 4,
+   "5": 9,
+   "6": 6,
+   "7": 11,
+   "8": 7
+  },
+  "decode_forwards": 76,
+  "prefill_forwards": 30,
+  "batched_tokens": 254,
+  "fallback_tokens": 17,
+  "single_tokens": 5,
+  "skipped_heads": 18,
+  "workload": "burst",
+  "trial": 1
+ },
+ {
+  "variant": "optimized",
+  "chunk_counts": {
+   "128": 30
+  },
+  "batch_sizes": {
+   "2": 10,
+   "3": 7,
+   "4": 4,
+   "5": 9,
+   "6": 6,
+   "7": 11,
+   "8": 7
+  },
+  "decode_forwards": 76,
+  "prefill_forwards": 30,
+  "batched_tokens": 254,
+  "fallback_tokens": 17,
+  "single_tokens": 5,
+  "skipped_heads": 18,
+  "workload": "burst",
+  "trial": 2
+ },
+ {
+  "variant": "optimized",
+  "chunk_counts": {
+   "128": 30
+  },
+  "batch_sizes": {
+   "2": 10,
+   "3": 7,
+   "4": 4,
+   "5": 9,
+   "6": 6,
+   "7": 11,
+   "8": 7
+  },
+  "decode_forwards": 76,
+  "prefill_forwards": 30,
+  "batched_tokens": 254,
+  "fallback_tokens": 17,
+  "single_tokens": 5,
+  "skipped_heads": 18,
+  "workload": "burst",
+  "trial": 3
+ },
+ {
+  "variant": "ablation",
+  "chunk_counts": {
+   "128": 30
+  },
+  "batch_sizes": {},
+  "decode_forwards": 276,
+  "prefill_forwards": 30,
+  "batched_tokens": 0,
+  "fallback_tokens": 0,
+  "single_tokens": 276,
+  "skipped_heads": 18,
+  "workload": "burst",
+  "trial": 1
+ },
+ {
+  "variant": "ablation",
+  "chunk_counts": {
+   "128": 30
+  },
+  "batch_sizes": {},
+  "decode_forwards": 276,
+  "prefill_forwards": 30,
+  "batched_tokens": 0,
+  "fallback_tokens": 0,
+  "single_tokens": 276,
+  "skipped_heads": 18,
+  "workload": "burst",
+  "trial": 2
+ },
+ {
+  "variant": "ablation",
+  "chunk_counts": {
+   "128": 30
+  },
+  "batch_sizes": {},
+  "decode_forwards": 276,
+  "prefill_forwards": 30,
+  "batched_tokens": 0,
+  "fallback_tokens": 0,
+  "single_tokens": 276,
+  "skipped_heads": 18,
+  "workload": "burst",
+  "trial": 3
+ },
+ {
+  "variant": "baseline",
+  "chunk_counts": {
+   "128": 52
+  },
+  "batch_sizes": {},
+  "decode_forwards": 308,
+  "prefill_forwards": 52,
+  "batched_tokens": null,
+  "fallback_tokens": null,
+  "single_tokens": null,
+  "skipped_heads": null,
+  "workload": "pressure",
+  "trial": 1
+ },
+ {
+  "variant": "baseline",
+  "chunk_counts": {
+   "128": 52
+  },
+  "batch_sizes": {},
+  "decode_forwards": 308,
+  "prefill_forwards": 52,
+  "batched_tokens": null,
+  "fallback_tokens": null,
+  "single_tokens": null,
+  "skipped_heads": null,
+  "workload": "pressure",
+  "trial": 2
+ },
+ {
+  "variant": "baseline",
+  "chunk_counts": {
+   "128": 52
+  },
+  "batch_sizes": {},
+  "decode_forwards": 308,
+  "prefill_forwards": 52,
+  "batched_tokens": null,
+  "fallback_tokens": null,
+  "single_tokens": null,
+  "skipped_heads": null,
+  "workload": "pressure",
+  "trial": 3
+ },
+ {
+  "variant": "optimized",
+  "chunk_counts": {
+   "128": 52
+  },
+  "batch_sizes": {
+   "2": 8,
+   "3": 5,
+   "4": 7,
+   "5": 6,
+   "6": 19,
+   "7": 14
+  },
+  "decode_forwards": 93,
+  "prefill_forwards": 52,
+  "batched_tokens": 274,
+  "fallback_tokens": 27,
+  "single_tokens": 7,
+  "skipped_heads": 40,
+  "workload": "pressure",
+  "trial": 1
+ },
+ {
+  "variant": "optimized",
+  "chunk_counts": {
+   "128": 52
+  },
+  "batch_sizes": {
+   "2": 8,
+   "3": 5,
+   "4": 7,
+   "5": 6,
+   "6": 19,
+   "7": 14
+  },
+  "decode_forwards": 93,
+  "prefill_forwards": 52,
+  "batched_tokens": 274,
+  "fallback_tokens": 27,
+  "single_tokens": 7,
+  "skipped_heads": 40,
+  "workload": "pressure",
+  "trial": 2
+ },
+ {
+  "variant": "optimized",
+  "chunk_counts": {
+   "128": 52
+  },
+  "batch_sizes": {
+   "2": 8,
+   "3": 5,
+   "4": 7,
+   "5": 6,
+   "6": 19,
+   "7": 14
+  },
+  "decode_forwards": 93,
+  "prefill_forwards": 52,
+  "batched_tokens": 274,
+  "fallback_tokens": 27,
+  "single_tokens": 7,
+  "skipped_heads": 40,
+  "workload": "pressure",
+  "trial": 3
+ },
+ {
+  "variant": "ablation",
+  "chunk_counts": {
+   "128": 52
+  },
+  "batch_sizes": {},
+  "decode_forwards": 308,
+  "prefill_forwards": 52,
+  "batched_tokens": 0,
+  "fallback_tokens": 0,
+  "single_tokens": 308,
+  "skipped_heads": 40,
+  "workload": "pressure",
+  "trial": 1
+ },
+ {
+  "variant": "ablation",
+  "chunk_counts": {
+   "128": 52
+  },
+  "batch_sizes": {},
+  "decode_forwards": 308,
+  "prefill_forwards": 52,
+  "batched_tokens": 0,
+  "fallback_tokens": 0,
+  "single_tokens": 308,
+  "skipped_heads": 40,
+  "workload": "pressure",
+  "trial": 2
+ },
+ {
+  "variant": "ablation",
+  "chunk_counts": {
+   "128": 52
+  },
+  "batch_sizes": {},
+  "decode_forwards": 308,
+  "prefill_forwards": 52,
+  "batched_tokens": 0,
+  "fallback_tokens": 0,
+  "single_tokens": 308,
+  "skipped_heads": 40,
+  "workload": "pressure",
+  "trial": 3
+ }
+]
